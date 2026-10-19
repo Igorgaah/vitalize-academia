@@ -2,7 +2,7 @@
 
 Ambiente: Windows, Python 3.12, Flask 3.1.3, bcrypt 5.0.0, SQLite local. Dados exclusivamente fictícios.
 
-**Suíte automatizada:** 29 casos aprovados em 24,81 segundos. Os casos parametrizados de valores inválidos são contados individualmente. Execução local; não foi alegada execução no GitHub Actions.
+**Suíte automatizada:** 29 casos aprovados em 24,81 segundos. Os casos parametrizados de valores inválidos são contados individualmente. A suíte também passou no GitHub Actions após a publicação: [execução #1, sucesso em 36 segundos](https://github.com/Igorgaah/vitalize-academia/actions/runs/39179592932).
 
 | Grupo | Evidência |
 |---|---|

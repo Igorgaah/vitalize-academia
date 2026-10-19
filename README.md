@@ -7,6 +7,8 @@
 
 **Repositório oficial:** https://github.com/Igorgaah/vitalize-academia (privado)
 
+**Documento de Software:** [abrir PDF de 15 páginas](Documento_de_Software_Vitalize.pdf)
+
 Aplicação para a Academia Vitalize: grade pública, busca por aula/instrutor, reserva e cancelamento de vagas, registro de presença e avaliações de aula e instrutor. A aplicação inclui painel da equipe, perfil e gestão da grade. Os dados de exemplo são fictícios.
 
 ## Executar no Windows
@@ -93,7 +95,7 @@ O formulário de avaliação salva as notas e o comentário no `localStorage`, e
 
 Em Linux/macOS, substitua o caminho do Python por `.venv/bin/python`.
 
-A suíte verifica autenticação, expiração, CSRF, persistência, reservas, disputa concorrente pela última vaga, cancelamento, permissões, presença, avaliações e gestão. O ensaio de carga usa 40 alunos e 16 threads na API Flask em processo; não mede rede, navegador ou login. Resultados obtidos estão em `docs/carga.json` e `docs/TESTES.md`. O workflow em `.github/workflows/tests.yml` executa a suíte após push/PR; a execução remota e a proteção de branch dependem da publicação/configuração no GitHub.
+A suíte verifica autenticação, expiração, CSRF, persistência, reservas, disputa concorrente pela última vaga, cancelamento, permissões, presença, avaliações e gestão. O ensaio de carga usa 40 alunos e 16 threads na API Flask em processo; não mede rede, navegador ou login. Resultados obtidos estão em `docs/carga.json` e `docs/TESTES.md`. O workflow em `.github/workflows/tests.yml` executa a suíte após push/PR; a primeira execução remota concluiu com [sucesso em 36 segundos](https://github.com/Igorgaah/vitalize-academia/actions/runs/39179592932). A proteção de branch ainda depende de configuração.
 
 ## Estrutura
 
