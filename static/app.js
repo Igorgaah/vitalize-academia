@@ -1,6 +1,6 @@
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const state={user:null,csrf:'',classes:[],reservations:[],admin:null,category:'Todas',view:'schedule',register:false,reviewId:null,classId:null,cancelMinutes:60};
+const state={user:null,csrf:'',classes:[],reservations:[],admin:null,category:'Todas',view:'schedule',register:false,reviewId:null,classId:null,cancelMinutes:60,notifications:[],notificationKey:'',pollBusy:false};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=v=>new Date(v).toLocaleString('pt-BR',{dateStyle:'medium',timeStyle:'short'});
 const statusLabel={confirmed:'Reserva confirmada',cancelled:'Cancelada',present:'Presença confirmada',absent:'Ausência registrada'};
@@ -25,12 +25,13 @@ async function busy(form,task,errorSelector){
 async function sync(){
  const s=await api('/session');state.user=s.user;state.csrf=s.csrf;state.cancelMinutes=s.cancel_minutes;
  $('#demo-banner').hidden=!s.demo;$('#demo-accounts').hidden=!s.demo;
- const u=state.user;$('#nav-reservations').hidden=u?.role!=='student';$('#nav-staff').hidden=!u||u.role==='student';$('#nav-admin').hidden=u?.role!=='owner';
- $('#account').innerHTML=u?`<button data-view="profile" class="secondary">${esc(u.name.split(' ')[0])}</button><button id="logout" class="text-button">Sair</button>`:'<button id="open-login" class="primary">Entrar</button>';
+ const u=state.user;$('#nav-reservations').hidden=u?.role!=='student';$('#nav-staff').hidden=!u||u.role==='student';$('#nav-admin').hidden=u?.role!=='owner';$('#nav-dashboard').hidden=!u||u.role==='student';$('#nav-notifications').hidden=!u;
+ $('#account').innerHTML=u?`<button data-view="profile" class="secondary" aria-label="Meu perfil: ${esc(u.name)}">${esc(u.name.split(' ')[0])}</button><button id="logout" class="text-button">Sair</button>`:'<button id="open-login" class="primary">Entrar</button>';
  $('#cancel-help').textContent=`Você pode cancelar até ${state.cancelMinutes} minutos antes do início. A avaliação é liberada após a aula e a confirmação da presença.`;
  state.classes=(await api('/classes')).classes;
  if(u?.role==='student')state.reservations=(await api('/reservations')).reservations;else state.reservations=[];
  renderSchedule();
+ await updateNotifications();
 }
 function renderSchedule(){
  const cats=['Todas',...new Set(state.classes.map(c=>c.category))];
@@ -58,15 +59,19 @@ async function showView(view){
  if(view==='reservations'&&state.user.role!=='student')return;
  if(view==='staff'&&state.user.role==='student')return;
  if(view==='admin'&&state.user.role!=='owner')return;
+ if(view==='dashboard'&&state.user.role==='student')return;
  state.view=view;$$('.view').forEach(el=>el.hidden=el.id!==view+'-view');
  $$('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
- if(view==='reservations')renderReservations();
+ if(view==='reservations'){state.reservations=(await api('/reservations')).reservations;renderReservations();}
  if(view==='staff')await renderStaff();
  if(view==='admin')await renderAdmin();
+ if(view==='dashboard'){await renderDashboard();if(!$('#holidays-year').value){$('#holidays-year').value=new Date().getFullYear();await loadHolidays();}}
+ if(view==='notifications')await updateNotifications();
  if(view==='profile'){
   const f=$('#profile-form');f.elements.name.value=state.user.name;f.elements.email.value=state.user.email;f.elements.current_password.value='';f.elements.new_password.value='';
   $('#deletion-section').hidden=state.user.role!=='student';$('#deletion-status').textContent=state.user.deletion_requested?'Solicitação de exclusão pendente.':'';
  }
+ const heading=$('#'+view+'-view h1');if(heading){heading.setAttribute('tabindex','-1');heading.focus({preventScroll:true});document.title=heading.innerText.replace(/\s+/g,' ').trim()+' | Vitalize';}
  window.scrollTo({top:0,behavior:'smooth'});
 }
 async function renderStaff(){
@@ -106,14 +111,15 @@ document.addEventListener('click',async event=>{
   if(b.id==='logout'){saveDraft();await api('/logout','POST',{});state.view='schedule';await refresh();toast('Você saiu da conta.');}
   if(b.dataset.category){state.category=b.dataset.category;renderSchedule();}
   if(b.dataset.reserve){if(!state.user){openLogin();return;}b.disabled=true;const r=await api('/reservations','POST',{class_id:Number(b.dataset.reserve)});await refresh();toast(r.message);}
-  if(b.dataset.cancel&&confirm('Cancelar sua reserva e liberar a vaga?')){const r=await api(`/reservations/${b.dataset.cancel}/cancel`,'POST',{});await refresh();toast(r.message);}
+  if(b.dataset.cancel&&await confirmAction('Cancelar sua reserva e liberar a vaga?')){const r=await api(`/reservations/${b.dataset.cancel}/cancel`,'POST',{});await refresh();toast(r.message);}
   if(b.dataset.review)openReview(Number(b.dataset.review));
-  if(b.dataset.attend&&confirm('Confirmar o registro? A presença será finalizada.')){const r=await api(`/staff/${b.dataset.attend}/attendance`,'POST',{status:b.dataset.status});await refresh();toast(r.message);}
+  if(b.dataset.attend&&await confirmAction('Confirmar o registro? A presença será finalizada.')){const r=await api(`/staff/${b.dataset.attend}/attendance`,'POST',{status:b.dataset.status});await refresh();toast(r.message);}
+  if(b.id==='read-notifications'){const through=Math.max(0,...state.notifications.map(n=>n.id));await api('/notifications/read','POST',{through_id:through});await updateNotifications();toast('Avisos marcados como lidos.');}
   if(b.id==='new-class')openClass();
   if(b.dataset.editClass)openClass(Number(b.dataset.editClass));
-  if(b.dataset.cancelClass&&confirm('Cancelar esta aula e todas as reservas confirmadas?')){const r=await api(`/admin/classes/${b.dataset.cancelClass}/cancel`,'POST',{});await refresh();toast(r.message);}
-  if(b.dataset.deleteClass&&confirm('Excluir a aula? A operação só será permitida se não houver histórico de reservas.')){const r=await api(`/admin/classes/${b.dataset.deleteClass}`,'DELETE',{});await refresh();toast(r.message);}
-  if(b.dataset.deleteUser&&confirm('Excluir definitivamente a conta, reservas e avaliações deste aluno do banco ativo?')){const r=await api(`/admin/users/${b.dataset.deleteUser}`,'DELETE',{});await refresh();toast(r.message);}
+  if(b.dataset.cancelClass&&await confirmAction('Cancelar esta aula e todas as reservas confirmadas?')){const r=await api(`/admin/classes/${b.dataset.cancelClass}/cancel`,'POST',{});await refresh();toast(r.message);}
+  if(b.dataset.deleteClass&&await confirmAction('Excluir a aula? A operação só será permitida se não houver histórico de reservas.')){const r=await api(`/admin/classes/${b.dataset.deleteClass}`,'DELETE',{});await refresh();toast(r.message);}
+  if(b.dataset.deleteUser&&await confirmAction('Excluir definitivamente a conta, reservas e avaliações deste aluno do banco ativo?')){const r=await api(`/admin/users/${b.dataset.deleteUser}`,'DELETE',{});await refresh();toast(r.message);}
  }catch(e){toast(e.message);if(b.dataset.reserve){await sync().catch(()=>{});}}
 });
 $('#search').addEventListener('input',renderSchedule);
@@ -126,3 +132,43 @@ $('#profile-form').addEventListener('submit',event=>{event.preventDefault();busy
 $('#deletion-form').addEventListener('submit',event=>{event.preventDefault();busy(event.target,async()=>{const r=await api('/profile/deletion','POST',formData(event.target));event.target.reset();await refresh();toast(r.message);});});
 $('#settings-form').addEventListener('submit',event=>{event.preventDefault();busy(event.target,async()=>{const r=await api('/admin/settings','PUT',{cancel_minutes:Number($('#cancel-minutes').value)});await refresh();toast(r.message);});});
 sync().then(()=>showView('schedule')).catch(e=>toast(e.message));
+
+async function confirmAction(message){
+ const dialog=$('#confirm-dialog');$('#confirm-message').textContent=message;
+ return new Promise(resolve=>{
+  let choice=false;
+  const yes=()=>{choice=true;dialog.close();};const no=()=>dialog.close();
+  const done=()=>{dialog.removeEventListener('close',done);$('#confirm-yes').removeEventListener('click',yes);$('#confirm-no').removeEventListener('click',no);resolve(choice);};
+  dialog.addEventListener('close',done,{once:true});$('#confirm-yes').addEventListener('click',yes);$('#confirm-no').addEventListener('click',no);dialog.showModal();
+ });
+}
+async function renderDashboard(){
+ const d=await api('/dashboard'),m=d.summary;
+ $('#dashboard-updated').textContent=`Atualizado em ${date(d.updated_at)}. Atualização automática a cada 5 segundos; horários no fuso deste dispositivo.`;
+ const metrics=[['Aulas futuras',m.upcoming_classes],['Ocupação futura',m.occupancy_percent+'%'],['Presenças confirmadas',m.confirmed_attendance],['Avaliações',m.reviews],['Nota média das aulas',m.average_rating??'Sem avaliações']];
+ $('#dashboard-metrics').innerHTML=metrics.map(([title,value])=>`<div class="metric"><span>${esc(title)}</span><strong>${esc(value)}</strong></div>`).join('');
+ $('#dashboard-rows').innerHTML=d.classes.map(c=>`<tr><th scope="row">${esc(c.title)}<small>${date(c.starts_at)}${c.status==='cancelled'?' • Cancelada':''}</small></th><td>${c.enrolled} / ${c.capacity}<meter min="0" max="${c.capacity}" value="${c.enrolled}" aria-label="Ocupação de ${esc(c.title)}">${c.enrolled} de ${c.capacity}</meter></td><td>${c.present}</td><td>${c.absent}</td><td>${c.rating===null?'Sem avaliações':c.rating+' de 5'}</td></tr>`).join('')||'<tr><td colspan="5">Sem aulas cadastradas.</td></tr>';
+}
+async function loadHolidays(){
+ $('#holidays-status').textContent='Consultando calendário...';$('#holidays-list').replaceChildren();
+ try{
+  const d=await api('/holidays/'+Number($('#holidays-year').value));
+  $('#holidays-status').textContent=`Fonte: ${d.source}. ${d.stale?'Consulta indisponível: exibindo a última cópia salva.':'Consulta disponível; cache local por até 24 horas.'} Nenhuma aula é cancelada automaticamente.`;
+  $('#holidays-list').innerHTML=d.holidays.map(h=>`<li><b>${esc(h.date.split('-').reverse().join('/'))}</b> — ${esc(h.name)}</li>`).join('');
+ }catch(e){$('#holidays-status').textContent=e.message;}
+}
+async function updateNotifications(){
+ if(!state.user){state.notifications=[];state.notificationKey='';return;}
+ const d=await api('/notifications');state.notifications=d.notifications;$('#unread-count').textContent=d.unread?`(${d.unread} não lidos)`:'';
+ if(state.view==='notifications'){
+  const key=JSON.stringify(d.notifications);
+  if(key!==state.notificationKey){$('#notifications-list').innerHTML=d.notifications.map(n=>`<article class="list-row"><div><b>${esc(n.message)}</b><p class="muted">${date(n.created_at)} • ${n.read?'Lido':'Não lido'}</p></div></article>`).join('')||'<p class="empty">Nenhum aviso. Suas reservas e presenças aparecerão aqui.</p>';state.notificationKey=key;}
+ }
+}
+$('#holidays-form').addEventListener('submit',event=>{event.preventDefault();busy(event.target,loadHolidays);});
+setInterval(async()=>{
+ if(!state.user||state.pollBusy||document.hidden||document.querySelector('dialog[open]'))return;
+ state.pollBusy=true;
+ try{await updateNotifications();if(state.view==='dashboard')await renderDashboard();if(state.view==='reservations'){const latest=(await api('/reservations')).reservations;if(JSON.stringify(latest)!==JSON.stringify(state.reservations)){state.reservations=latest;renderReservations();}}}catch{/* A indisponibilidade não apaga formulários nem interrompe o trabalho. */}
+ finally{state.pollBusy=false;}
+},5000);

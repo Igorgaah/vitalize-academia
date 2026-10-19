@@ -1,0 +1,25 @@
+{
+  "view": "confirm-dialog",
+  "engine": {
+    "name": "axe-core",
+    "version": "4.14.0"
+  },
+  "at": "2026-10-19T00:36:32.096Z",
+  "url": "http://127.0.0.1:5055/",
+  "violations": [],
+  "incomplete": [],
+  "passes": [
+    "aria-allowed-attr",
+    "aria-conditional-attr",
+    "aria-hidden-body",
+    "aria-hidden-focus",
+    "aria-prohibited-attr",
+    "aria-valid-attr-value",
+    "aria-valid-attr",
+    "button-name",
+    "color-contrast",
+    "duplicate-id-aria",
+    "meta-viewport",
+    "nested-interactive"
+  ]
+}

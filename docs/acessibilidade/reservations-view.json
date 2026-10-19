@@ -1,0 +1,44 @@
+{
+  "view": "reservations-view",
+  "engine": {
+    "name": "axe-core",
+    "version": "4.14.0"
+  },
+  "at": "2026-10-19T00:36:39.374Z",
+  "url": "http://127.0.0.1:5055/",
+  "violations": [],
+  "incomplete": [
+    {
+      "id": "color-contrast",
+      "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+      "nodes": [
+        {
+          "target": [
+            ".symbol"
+          ],
+          "summary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content",
+          "html": "<span class=\"symbol\" aria-hidden=\"true\">V</span>"
+        }
+      ]
+    }
+  ],
+  "passes": [
+    "aria-allowed-attr",
+    "aria-conditional-attr",
+    "aria-hidden-body",
+    "aria-hidden-focus",
+    "aria-prohibited-attr",
+    "aria-valid-attr-value",
+    "aria-valid-attr",
+    "button-name",
+    "bypass",
+    "color-contrast",
+    "document-title",
+    "duplicate-id-aria",
+    "html-has-lang",
+    "html-lang-valid",
+    "link-name",
+    "meta-viewport",
+    "nested-interactive"
+  ]
+}

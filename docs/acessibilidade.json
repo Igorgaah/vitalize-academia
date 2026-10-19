@@ -1,0 +1,83 @@
+{
+  "engine": "axe-core 4.14.0",
+  "tags": [
+    "wcag2a",
+    "wcag2aa",
+    "wcag21aa"
+  ],
+  "screens": [
+    {
+      "view": "admin-view",
+      "violations": 0,
+      "incomplete": 1
+    },
+    {
+      "view": "auth-dialog",
+      "violations": 0,
+      "incomplete": 0
+    },
+    {
+      "view": "class-dialog",
+      "violations": 0,
+      "incomplete": 0
+    },
+    {
+      "view": "confirm-dialog",
+      "violations": 0,
+      "incomplete": 0
+    },
+    {
+      "view": "dashboard-view",
+      "violations": 0,
+      "incomplete": 1
+    },
+    {
+      "view": "notifications-view",
+      "violations": 0,
+      "incomplete": 1
+    },
+    {
+      "view": "profile-view",
+      "violations": 0,
+      "incomplete": 1
+    },
+    {
+      "view": "reservations-view",
+      "violations": 0,
+      "incomplete": 1
+    },
+    {
+      "view": "review-dialog",
+      "violations": 0,
+      "incomplete": 0
+    },
+    {
+      "view": "schedule-view",
+      "violations": 0,
+      "incomplete": 1
+    },
+    {
+      "view": "staff-view",
+      "violations": 0,
+      "incomplete": 1
+    }
+  ],
+  "manual_checks": [
+    "Login por Tab/Enter; foco percorreu e-mail, senha e botão de entrada.",
+    "Diálogos possuem título acessível e Escape fecha sem confirmar.",
+    "Cancelamento confirmado por Tab/Enter no diálogo acessível.",
+    "Árvore de acessibilidade identifica nomes dos campos, valores de notas, cabeçalhos e medidores.",
+    "Aviso de presença de outra sessão apareceu automaticamente sem recarregar a página.",
+    "Parada real do servidor preservou notas e comentário; reenvio após reinício teve sucesso."
+  ],
+  "contrast_ratios": {
+    "vagas_sobre_branco": 7.9,
+    "vagas_sobre_fundo": 7.21,
+    "texto_secundario": 5.97,
+    "botao_principal": 7.9,
+    "logo": 6.45,
+    "erro": 7.33
+  },
+  "manual_review": "O único incomplete recorrente do axe é a letra V do logotipo, por ser texto muito curto. Contraste das cores CSS calculado: 6,45:1. Nenhuma violação automática encontrada.",
+  "limits": "Auditoria automática, teclado e árvore de acessibilidade não equivalem a teste auditivo com NVDA/JAWS. Esse teste e homologação com usuário continuam pendentes."
+}

@@ -3,7 +3,7 @@ import re
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 import bcrypt
-from database import connect
+from database import connect, notify
 
 
 class DomainError(Exception):
@@ -62,6 +62,7 @@ def reserve(path, user_id, class_id):
         used=db.execute("SELECT count(*) FROM reservations WHERE class_id=? AND status!='cancelled'",(class_id,)).fetchone()[0]
         require(used<c['capacity'],'Turma lotada.',409)
         cur=db.execute("INSERT INTO reservations(user_id,class_id,status,created_at) VALUES (?,?,'confirmed',?)",(user_id,class_id,now().isoformat()))
+        notify(db,user_id,f'Reserva confirmada: {c["title"]}.')
         return cur.lastrowid
 
 
@@ -74,6 +75,7 @@ def cancel(path, user_id, reservation_id):
         require(now() <= datetime.fromisoformat(r['starts_at'])-timedelta(minutes=minutes),
                 f'Cancelamento permitido até {minutes} minutos antes da aula.',409)
         db.execute("UPDATE reservations SET status='cancelled' WHERE id=?",(reservation_id,))
+        notify(db,user_id,'Sua reserva foi cancelada e a vaga foi liberada.')
 
 
 def attendance(path, actor, reservation_id, status):
@@ -86,6 +88,7 @@ def attendance(path, actor, reservation_id, status):
         require(r['class_status']=='scheduled' and datetime.fromisoformat(r['starts_at']) <= now(),'A aula ainda não começou ou foi cancelada.',409)
         require(r['status']=='confirmed','A presença dessa reserva já foi finalizada.',409)
         db.execute('UPDATE reservations SET status=? WHERE id=?',(status,reservation_id))
+        notify(db,r['user_id'],'Presença confirmada. Após o término da aula, você pode avaliar.' if status=='present' else 'Ausência registrada pela equipe.')
 
 
 def review(path, user_id, reservation_id, data):
@@ -101,6 +104,7 @@ def review(path, user_id, reservation_id, data):
         require(not db.execute('SELECT 1 FROM reviews WHERE reservation_id=?',(reservation_id,)).fetchone(),'Essa aula já foi avaliada.',409)
         db.execute('INSERT INTO reviews(reservation_id,class_rating,instructor_rating,comment,created_at) VALUES (?,?,?,?,?)',
                    (reservation_id,a,b,comment,now().isoformat()))
+        notify(db,user_id,'Sua avaliação foi registrada. Obrigado pelo retorno!')
 
 
 def class_fields(db, data):

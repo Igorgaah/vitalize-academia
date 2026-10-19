@@ -50,7 +50,21 @@ CREATE TABLE IF NOT EXISTS reviews (
 );
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 INSERT OR IGNORE INTO settings VALUES ('cancel_minutes','60');
+CREATE TABLE IF NOT EXISTS notifications (
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ message TEXT NOT NULL, created_at TEXT NOT NULL, read INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS notifications_user ON notifications(user_id,id);
+CREATE TABLE IF NOT EXISTS external_cache (
+ key TEXT PRIMARY KEY, payload TEXT NOT NULL, updated_at REAL NOT NULL
+);
 '''
+
+
+def notify(db, user_id, message):
+    db.execute('INSERT INTO notifications(user_id,message,created_at) VALUES (?,?,?)',
+               (user_id,message,datetime.now(timezone.utc).isoformat()))
 
 
 def initialize(path, demo=True):

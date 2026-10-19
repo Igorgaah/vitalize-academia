@@ -3,10 +3,13 @@ import os
 import secrets
 import sqlite3
 import time
+import csv
+import io
 from pathlib import Path
 from functools import wraps
-from flask import Flask, g, jsonify, request, session
-from database import connect, initialize
+from flask import Flask, g, jsonify, request, session, Response
+from database import connect, initialize, notify
+from advanced import dashboard, HolidayClient
 from services import DomainError, require, identity, password_hash, verify, reserve, cancel, attendance, review, save_class, transaction
 
 
@@ -26,6 +29,7 @@ def create_app(config=None):
         SESSION_COOKIE_SECURE=os.environ.get('COOKIE_SECURE','0')=='1',MAX_CONTENT_LENGTH=16384)
     if config: app.config.update(config)
     initialize(app.config['DATABASE'],app.config['DEMO'])
+    app.extensions['holidays']=HolidayClient(app.config['DATABASE'])
 
     def db():
         if 'db' not in g: g.db=connect(app.config['DATABASE'])
@@ -192,6 +196,44 @@ def create_app(config=None):
         deletions=db().execute('SELECT id,name,email FROM users WHERE deletion_requested=1').fetchall()
         return jsonify(instructors=[dict(r) for r in instructors],deletions=[dict(r) for r in deletions])
 
+    @app.get('/api/dashboard')
+    @auth('instructor','attendant','owner')
+    def dashboard_route():
+        return jsonify(dashboard(app.config['DATABASE'],g.user))
+
+    @app.get('/api/reports/classes.csv')
+    @auth('instructor','attendant','owner')
+    def report_route():
+        report=dashboard(app.config['DATABASE'],g.user)
+        stream=io.StringIO(newline='');writer=csv.writer(stream,delimiter=';')
+        writer.writerow(['Aula','Categoria','Início UTC','Capacidade','Inscritos','Presentes','Ausentes','Avaliações','Nota média','Estado'])
+        def safe(value):
+            text=str(value if value is not None else '')
+            return "'"+text if text.startswith(('=','+','-','@','\t','\r','\n')) else text
+        for row in report['classes']:
+            writer.writerow([safe(row[k]) for k in ['title','category','starts_at','capacity','enrolled','present','absent','reviews','rating','status']])
+        return Response('\ufeff'+stream.getvalue(),mimetype='text/csv',headers={'Content-Disposition':'attachment; filename="vitalize-aulas.csv"','Cache-Control':'no-store'})
+
+    @app.get('/api/holidays/<int:year>')
+    @auth('instructor','attendant','owner')
+    def holidays_route(year):
+        return jsonify(app.extensions['holidays'].get(year))
+
+    @app.get('/api/notifications')
+    @auth()
+    def notifications_route():
+        rows=db().execute('SELECT id,message,created_at,read FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT 30',(g.user['id'],)).fetchall()
+        unread=db().execute('SELECT count(*) FROM notifications WHERE user_id=? AND read=0',(g.user['id'],)).fetchone()[0]
+        return jsonify(notifications=[dict(r) for r in rows],unread=unread,poll_seconds=5)
+
+    @app.post('/api/notifications/read')
+    @auth()
+    def read_notifications():
+        through=data().get('through_id')
+        require(type(through) is int and through>=0,'Identificador inválido.')
+        db().execute('UPDATE notifications SET read=1 WHERE user_id=? AND id<=?',(g.user['id'],through))
+        return jsonify(message='Avisos marcados como lidos.')
+
     @app.post('/api/admin/classes')
     @auth('owner')
     def create_class():
@@ -221,8 +263,10 @@ def create_app(config=None):
             from services import now
             from datetime import datetime
             require(c['status']=='scheduled' and datetime.fromisoformat(c['starts_at'])>now(),'Somente uma aula futura e ativa pode ser cancelada.',409)
+            users=conn.execute("SELECT user_id FROM reservations WHERE class_id=? AND status='confirmed'",(cid,)).fetchall()
             conn.execute("UPDATE classes SET status='cancelled' WHERE id=?",(cid,))
             conn.execute("UPDATE reservations SET status='cancelled' WHERE class_id=? AND status='confirmed'",(cid,))
+            for user in users:notify(conn,user['user_id'],f'A gestão cancelou a aula {c["title"]}. Sua reserva foi cancelada.')
         return jsonify(message='Aula cancelada por decisão da gestão.')
 
     @app.put('/api/admin/settings')

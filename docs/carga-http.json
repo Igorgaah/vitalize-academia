@@ -1,0 +1,25 @@
+{
+  "method": "HTTP/TCP real em 127.0.0.1, Waitress 3.0.2 com 16 threads, 40 alunos com login real, cookies e CSRF; banco temporário. Tempos POST medidos do cliente até resposta JSON. Não inclui navegador/renderização nem rede pública.",
+  "environment": "Windows-11-10.0.26200-SP0",
+  "python": "3.12.14",
+  "login_max_ms": 551.68,
+  "reserve": {
+    "requests": 40,
+    "success": 10,
+    "conflicts": 30,
+    "p50_ms": 27.62,
+    "p95_ms": 606.38,
+    "max_ms": 613.33
+  },
+  "review": {
+    "requests": 40,
+    "success": 40,
+    "conflicts": 0,
+    "p50_ms": 70.64,
+    "p95_ms": 914.04,
+    "max_ms": 1159.65
+  },
+  "final_occupancy": 10,
+  "reservation_target_met": true,
+  "review_target_met": true
+}

@@ -26,3 +26,15 @@ Todas as rotas retornam JSON, exceto `/` e `/static/`. Erros de domínio usam `{
 | DELETE /api/admin/users/{id} | Gestor | Processa pedido de exclusão de aluno e remove dados associados |
 
 As notas são separadas para aula e instrutor. A média da aula considera suas avaliações; a média do instrutor considera todas as avaliações vinculadas às suas aulas. Os comentários só aparecem ao próprio aluno neste MVP.
+
+## Recursos avançados (versão 1.1.0)
+
+| Método e rota | Acesso | Conteúdo / efeito |
+|---|---|---|
+| GET /api/dashboard | Equipe | Indicadores de ocupação, presenças, ausências e avaliações; instrutor limitado às próprias aulas |
+| GET /api/reports/classes.csv | Equipe | Relatório agregado CSV, com mesma restrição por instrutor, sem dados pessoais dos alunos e proteção de fórmulas |
+| GET /api/holidays/{ano} | Equipe | BrasilAPI: somente o ano é enviado ao serviço; cache de 24 h, timeout de 4 s e fallback identificado como desatualizado |
+| GET /api/notifications | Autenticado | Até 30 avisos do próprio usuário e contagem de não lidos; interface consulta a cada 5 s quando ativa |
+| POST /api/notifications/read | Autenticado | through_id inteiro: marca como lidos somente os próprios avisos até esse identificador |
+
+O calendário aceita anos de 1900 a 2199. Falha sem cache retorna 503 com mensagem explícita e não impede reservas. Não há cancelamento automático em feriados. Avisos são persistidos na mesma transação da reserva, cancelamento, presença ou avaliação. São comunicações internas; não há e-mail nem publicidade.

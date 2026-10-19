@@ -18,6 +18,11 @@ flowchart LR
  G["Gestor"] --- C7
  G --- C8([Gerenciar grade e prazo de cancelamento])
  G --- C9([Processar exclusão solicitada])
+ A --- C10([Consultar avisos privados])
+ I --- C11([Consultar indicadores / exportar CSV])
+ G --- C11
+ I --- C12([Consultar feriados BrasilAPI])
+ G --- C12
  subgraph Vitalize
  C1
  C2
@@ -28,6 +33,9 @@ flowchart LR
  C7
  C8
  C9
+ C10
+ C11
+ C12
  end
 ```
 
@@ -73,11 +81,19 @@ classDiagram
   +datetime criadaEm
   +registrar()
  }
+ class Notificacao {
+  +int id
+  +string mensagem
+  +datetime criadaEm
+  +bool lida
+  +marcarComoLida()
+ }
  class Configuracao {
   +int antecedenciaCancelamentoMin
  }
  Usuario "1" --> "0..*" Aula : instrutor responsavel
  Usuario "1" --> "0..*" Reserva : aluno titular
+ Usuario "1" --> "0..*" Notificacao : recebe avisos privados
  Aula "1" --> "0..*" Reserva : recebe
  Reserva "1" --> "0..1" Avaliacao : habilita
 ```
@@ -99,7 +115,7 @@ sequenceDiagram
  S->>B: Consultar aula, duplicidade e ocupação
  B-->>S: Dados atuais
  alt aula futura ativa, sem duplicidade e com vaga
-  S->>B: INSERT reserva confirmed
+  S->>B: INSERT reserva confirmed e notificacao
   S->>B: COMMIT
   S-->>I: 201 + identificador
   I->>S: GET /api/classes e /api/reservations
@@ -132,3 +148,5 @@ stateDiagram-v2
 ```
 
 Sem registro da equipe, a reserva permanece Confirmada mesmo após a aula. Não existe transição automática para Ausente. Uma nova reserva após cancelamento cria outro registro Confirmado. Exclusão solicitada remove os registros do banco ativo; é um fluxo administrativo de dados, externo ao ciclo normal da participação.
+
+Os indicadores e o CSV são consultas agregadas das entidades existentes. O cache da BrasilAPI é técnico (tabela external_cache), sem dados dos alunos. Avisos da participação são gravados na mesma transação de cada evento. Atualização da interface por polling a cada 5 segundos enquanto ativa.

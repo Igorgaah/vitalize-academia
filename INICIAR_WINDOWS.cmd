@@ -19,7 +19,7 @@ echo Abra http://127.0.0.1:5000 no navegador.
 echo Mantenha esta janela aberta enquanto usa o sistema.
 echo Para encerrar, pressione Ctrl+C.
 echo.
-".venv\Scripts\python.exe" app.py
+".venv\Scripts\python.exe" serve.py
 pause
 exit /b
 :falha
