@@ -1,0 +1,20 @@
+{
+  "method": "API Flask in-process, 40 alunos, 16 threads, SQLite temporário, autenticação prévia simulada; sem rede, renderização ou login no tempo medido.",
+  "reserve": {
+    "requests": 40,
+    "success": 10,
+    "conflicts": 30,
+    "p50_ms": 28.82,
+    "p95_ms": 501.89,
+    "max_ms": 742.6
+  },
+  "review": {
+    "requests": 40,
+    "success": 40,
+    "conflicts": 0,
+    "p50_ms": 85.11,
+    "p95_ms": 627.79,
+    "max_ms": 728.54
+  },
+  "active_in_capacity_10": 10
+}

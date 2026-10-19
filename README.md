@@ -1,2 +1,126 @@
-# vitalize-academia
-Sistema de agendamento e reservas da Academia Vitalize — projeto acadêmico ECOT11A/UNIFEI.
+# Vitalize - Sistema de Agendamento e Reservas
+
+**Autor:** Igor Rafael Marcelo Morais  
+**Disciplina:** ECOT11A - Laboratório de Engenharia de Software, UNIFEI  
+**Professor:** Edvard  
+**Versão:** 1.0.0 - MVP acadêmico
+
+**Repositório oficial:** https://github.com/Igorgaah/vitalize-academia (privado)
+
+Aplicação para a Academia Vitalize: grade pública, busca por aula/instrutor, reserva e cancelamento de vagas, registro de presença e avaliações de aula e instrutor. A aplicação inclui painel da equipe, perfil e gestão da grade. Os dados de exemplo são fictícios.
+
+## Executar no Windows
+
+Pré-requisito: Python 3.12 ou superior, instalado com o launcher `py`. A instalação das bibliotecas requer internet apenas na primeira execução.
+
+**Atalho:** extraia o pacote e execute `INICIAR_WINDOWS.cmd`. Ele prepara o ambiente e inicia o servidor; depois abra o endereço indicado na janela. Os passos manuais abaixo são uma alternativa.
+
+1. Baixe o projeto e extraia o ZIP em uma pasta local.
+2. Abra o Terminal nessa pasta (onde está este README).
+3. Crie o ambiente e instale as bibliotecas:
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+4. Inicie o sistema:
+
+```powershell
+.\.venv\Scripts\python.exe app.py
+```
+
+5. Abra **http://127.0.0.1:5000** no navegador. Deixe o terminal aberto enquanto utiliza o sistema. Use `Ctrl+C` no terminal para parar.
+
+Nas próximas execuções, basta repetir os passos 4 e 5. Não é preciso ativar o ambiente virtual. O banco SQLite e a chave de sessão são criados automaticamente na pasta `instance/` e não entram no controle de versão.
+
+## Executar no Linux/macOS
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python app.py
+```
+
+Acesse o mesmo endereço local. Não é necessário compilar o projeto.
+
+## Contas de demonstração
+
+Todas usam a senha **`Vitalize123!`**. Não reutilize essa senha em contas reais.
+
+| Perfil | E-mail | Permissões |
+|---|---|---|
+| Aluno | `aluno@vitalize.local` | Reserva, cancelamento, histórico, avaliação, perfil |
+| Instrutor Marina | `instrutor@vitalize.local` | Inscritos e presenças das próprias turmas |
+| Instrutor Bruno | `bruno@vitalize.local` | Inscritos e presenças das próprias turmas |
+| Atendente | `atendente@vitalize.local` | Inscritos e presenças de todas as turmas |
+| Gestor | `gestor@vitalize.local` | Gestão da grade, prazo de cancelamento e exclusões solicitadas |
+
+As datas das aulas são criadas em relação ao primeiro início da aplicação. Os horários são armazenados em UTC e apresentados no fuso do dispositivo. O cadastro público cria apenas contas de aluno.
+
+## Demonstração do fluxo central
+
+1. Sem login, consulte a grade, pesquise por “Yoga” e teste os filtros de categoria.
+2. Entre como aluno e reserve uma aula futura. Confira a redução de vagas e a reserva em “Minhas reservas”.
+3. Cancele a reserva. A vaga volta a ficar disponível. O prazo padrão é de **60 minutos** antes do início, configurável pela gestão; o instante exato do limite é aceito.
+4. Em “Minhas reservas”, avalie “Yoga - Aula concluída”, que já tem presença confirmada. Informe duas notas de 1 a 5 e comentário opcional.
+5. A reserva “Funcional - Confirmar presença” começa sem presença confirmada: a avaliação fica bloqueada.
+6. Saia e entre como atendente (ou instrutor Bruno), vá ao painel da equipe e confirme a presença nessa aula concluída.
+7. Volte à conta do aluno: a avaliação será liberada. Uma segunda avaliação da mesma participação é bloqueada.
+8. Como gestor, crie uma aula futura, edite-a e exclua-a. Aulas com histórico de reservas só podem ser canceladas manualmente quando ainda futuras; a exclusão física é bloqueada.
+9. No perfil do aluno, solicite a exclusão com a senha. Na gestão, a solicitação aparece para processamento. A exclusão remove do banco ativo a conta, as reservas e as avaliações e libera vagas futuras.
+
+### Rascunho e falha de conexão
+
+O formulário de avaliação salva as notas e o comentário no `localStorage`, em uma chave por usuário/reserva. Os dados ficam no navegador até o envio bem-sucedido. Se o envio falhar, o formulário permanece preenchido e oferece nova tentativa. Para demonstrar, abra a avaliação e preencha o texto, pare o servidor e tente enviar; reinicie e reenvie. Em computadores compartilhados, use um perfil de navegador separado; o rascunho só é removido automaticamente após o envio.
+
+## Regras implementadas
+
+- Transação `BEGIN IMMEDIATE` serializa a verificação de capacidade e a gravação da reserva. Um índice único parcial impede duas reservas ativas do mesmo aluno na mesma aula.
+- A avaliação exige no servidor: reserva do aluno, presença confirmada, aula terminada e ausência de avaliação anterior. A restrição `UNIQUE` também protege a persistência.
+- Somente o instrutor responsável, atendente ou gestor confirma presença, após o início da aula. O registro é finalizado uma vez e não é alterado por automação.
+- Somente o gestor cria, edita, exclui ou cancela aulas. Com inscritos, o horário e o instrutor não podem mudar; a capacidade não pode ficar abaixo da ocupação.
+- Senhas usam bcrypt com custo 12; sessão expira após 30 minutos de inatividade; as mutações exigem token CSRF; o cadastro público não permite escolher perfil privilegiado.
+- Os dados persistem em SQLite entre reinícios. Não há pagamentos, estoque, fichas de treino, propaganda, integrações externas ou decisões administrativas automáticas.
+
+## Testes automatizados
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe tests\load_check.py docs\carga.json
+```
+
+Em Linux/macOS, substitua o caminho do Python por `.venv/bin/python`.
+
+A suíte verifica autenticação, expiração, CSRF, persistência, reservas, disputa concorrente pela última vaga, cancelamento, permissões, presença, avaliações e gestão. O ensaio de carga usa 40 alunos e 16 threads na API Flask em processo; não mede rede, navegador ou login. Resultados obtidos estão em `docs/carga.json` e `docs/TESTES.md`. O workflow em `.github/workflows/tests.yml` executa a suíte após push/PR; a execução remota e a proteção de branch dependem da publicação/configuração no GitHub.
+
+## Estrutura
+
+```text
+app.py                 Rotas HTTP, autenticação, autorização e sessão
+services.py            Regras de negócio e transações
+database.py            Esquema SQLite e carga fictícia inicial
+static/                Interface HTML, CSS e JavaScript
+tests/                 Testes de integração/domínio e ensaio de carga
+docs/                  UML editável, quadro Kanban, API e resultados
+.github/workflows/     Configuração de integração contínua
+```
+
+Documentação da API: [docs/API.md](docs/API.md). Plano e limites: [docs/ESCOPO.md](docs/ESCOPO.md). Diagramas editáveis: [docs/UML.md](docs/UML.md). Kanban local: abra `docs/kanban.html` no navegador.
+
+## Limites e evolução
+
+Este MVP é executado localmente, com dados fictícios. O servidor Flask de desenvolvimento não é uma implantação de produção. Recuperação de senha por e-mail, monitoramento, hospedagem, revisão independente e homologação com usuários reais são evoluções pendentes. O ensaio local não demonstra atendimento a picos reais nem certifica acessibilidade ou conformidade jurídica.
+
+O prazo de exclusão de 7 dias é uma regra operacional escolhida para o protótipo; não é uma afirmação de prazo legal. Backups externos, caso criados pelo operador, exigem política própria de retenção e exclusão. Não use dados reais antes de revisar essas questões.
+
+Para uma instalação limpa sem as contas fictícias, configure `VITALIZE_DEMO=0` antes da criação do banco. Nesse modo não existe gestão inicial: o provisionamento seguro de usuários privilegiados é uma tarefa de implantação futura. Para uso acadêmico, mantenha o modo padrão de demonstração.
+
+## Entrega no SIGAA
+
+1. Use o link **https://github.com/Igorgaah/vitalize-academia** na entrega 2.
+2. O repositório é privado: conceda acesso de leitura ao professor antes de enviar o link.
+3. Envie o Documento de Software PDF como entrega 1. O envio no SIGAA deve ser realizado pelo aluno.
+
+Para baixar o código, entre na conta autorizada, abra **Code → Download ZIP**, extraia e siga as instruções de execução acima. Uma nova máquina precisa instalar as dependências antes de iniciar. Este repositório disponibiliza o código executável localmente; não há implantação pública da aplicação.
