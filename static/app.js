@@ -6,12 +6,12 @@ const date=v=>new Date(v).toLocaleString('pt-BR',{dateStyle:'medium',timeStyle:'
 const statusLabel={confirmed:'Reserva confirmada',cancelled:'Cancelada',present:'Presença confirmada',absent:'Ausência registrada'};
 let toastTimer;
 function toast(message){$('#toast').textContent=message;$('#toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').hidden=true,6500);}
-async function api(path,method='GET',body){
+async function api(path,method='GET',body,{background=false}={}){
  let response;
- try{response=await fetch('/api'+path,{method,headers:{'Content-Type':'application/json','X-CSRF-Token':state.csrf},...(body!==undefined?{body:JSON.stringify(body)}:{})});}
+ try{response=await fetch('/api'+path,{method,headers:{'Content-Type':'application/json','X-CSRF-Token':state.csrf,...(background?{'X-Background-Poll':'1'}:{})},...(body!==undefined?{body:JSON.stringify(body)}:{})});}
  catch{throw new Error('Sem conexão com o servidor. Seus dados digitados foram preservados. Tente novamente.');}
  let payload;try{payload=await response.json();}catch{throw new Error('Não foi possível concluir a operação. Tente novamente.');}
- if(!response.ok)throw new Error(payload.error||'Não foi possível concluir a operação.');
+ if(!response.ok){const error=new Error(payload.error||'Não foi possível concluir a operação.');error.status=response.status;throw error;}
  return payload;
 }
 function formData(form){return Object.fromEntries(new FormData(form));}
@@ -142,8 +142,8 @@ async function confirmAction(message){
   dialog.addEventListener('close',done,{once:true});$('#confirm-yes').addEventListener('click',yes);$('#confirm-no').addEventListener('click',no);dialog.showModal();
  });
 }
-async function renderDashboard(){
- const d=await api('/dashboard'),m=d.summary;
+async function renderDashboard(background=false){
+ const d=await api('/dashboard','GET',undefined,{background}),m=d.summary;
  $('#dashboard-updated').textContent=`Atualizado em ${date(d.updated_at)}. Atualização automática a cada 5 segundos; horários no fuso deste dispositivo.`;
  const metrics=[['Aulas futuras',m.upcoming_classes],['Ocupação futura',m.occupancy_percent+'%'],['Presenças confirmadas',m.confirmed_attendance],['Avaliações',m.reviews],['Nota média das aulas',m.average_rating??'Sem avaliações']];
  $('#dashboard-metrics').innerHTML=metrics.map(([title,value])=>`<div class="metric"><span>${esc(title)}</span><strong>${esc(value)}</strong></div>`).join('');
@@ -157,9 +157,9 @@ async function loadHolidays(){
   $('#holidays-list').innerHTML=d.holidays.map(h=>`<li><b>${esc(h.date.split('-').reverse().join('/'))}</b> — ${esc(h.name)}</li>`).join('');
  }catch(e){$('#holidays-status').textContent=e.message;}
 }
-async function updateNotifications(){
+async function updateNotifications(background=false){
  if(!state.user){state.notifications=[];state.notificationKey='';return;}
- const d=await api('/notifications');state.notifications=d.notifications;$('#unread-count').textContent=d.unread?`(${d.unread} não lidos)`:'';
+ const d=await api('/notifications','GET',undefined,{background});state.notifications=d.notifications;$('#unread-count').textContent=d.unread?`(${d.unread} não lidos)`:'';
  if(state.view==='notifications'){
   const key=JSON.stringify(d.notifications);
   if(key!==state.notificationKey){$('#notifications-list').innerHTML=d.notifications.map(n=>`<article class="list-row"><div><b>${esc(n.message)}</b><p class="muted">${date(n.created_at)} • ${n.read?'Lido':'Não lido'}</p></div></article>`).join('')||'<p class="empty">Nenhum aviso. Suas reservas e presenças aparecerão aqui.</p>';state.notificationKey=key;}
@@ -169,6 +169,10 @@ $('#holidays-form').addEventListener('submit',event=>{event.preventDefault();bus
 setInterval(async()=>{
  if(!state.user||state.pollBusy||document.hidden||document.querySelector('dialog[open]'))return;
  state.pollBusy=true;
- try{await updateNotifications();if(state.view==='dashboard')await renderDashboard();if(state.view==='reservations'){const latest=(await api('/reservations')).reservations;if(JSON.stringify(latest)!==JSON.stringify(state.reservations)){state.reservations=latest;renderReservations();}}}catch{/* A indisponibilidade não apaga formulários nem interrompe o trabalho. */}
+ try{await updateNotifications(true);if(state.view==='dashboard')await renderDashboard(true);if(state.view==='reservations'){const latest=(await api('/reservations','GET',undefined,{background:true})).reservations;if(JSON.stringify(latest)!==JSON.stringify(state.reservations)){state.reservations=latest;renderReservations();}}}
+ catch(e){
+  if(e.status===401){await sync();await showView('schedule');toast('Sua sessão expirou por inatividade. Entre novamente para continuar.');}
+  // Falhas de conexão preservam os formulários e permitem nova tentativa.
+ }
  finally{state.pollBusy=false;}
 },5000);

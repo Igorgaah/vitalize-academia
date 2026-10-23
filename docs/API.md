@@ -2,6 +2,8 @@
 
 Todas as rotas retornam JSON, exceto `/` e `/static/`. Erros de domínio usam `{"error":"mensagem"}`. Sessão em cookie assinado, `HttpOnly`, `SameSite=Strict`. Requisições de escrita exigem `Content-Type: application/json` e `X-CSRF-Token` obtido em `GET /api/session`; atualize o token após login/cadastro/logout. Sem autenticação: 401; sem permissão/CSRF: 403; inexistente: 404; conflito: 409; entrada inválida: 400.
 
+A sessão expira após 1.800 segundos sem requisições de interação à API. Consultas GET automáticas de avisos, reservas e indicadores enviam `X-Background-Poll: 1` e não renovam o prazo; arquivos estáticos também não renovam. Requisições de interação antes do limite renovam a sessão. Ao receber 401 no polling, a interface atualiza o estado da conta e informa que é necessário entrar novamente.
+
 | Método e rota | Acesso | Conteúdo / efeito |
 |---|---|---|
 | GET /api/session | Público | Usuário atual, token CSRF, prazo de cancelamento e modo demo |

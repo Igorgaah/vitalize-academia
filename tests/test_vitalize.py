@@ -1,5 +1,6 @@
 import sqlite3
 import time
+from unittest.mock import patch
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 import pytest
@@ -47,6 +48,41 @@ def test_expired_session(client):
     with client.session_transaction() as s:s['last_seen']=time.time()-1801
     assert client.get('/api/reservations').status_code==401
     assert client.get('/api/session').json['user'] is None
+
+@pytest.mark.parametrize('account,path',[
+    ('aluno','/api/notifications'),
+    ('aluno','/api/reservations'),
+    ('gestor','/api/dashboard'),
+])
+def test_background_poll_does_not_extend_session(client,account,path):
+    login(client,account)
+    with client.session_transaction() as s: baseline=s['last_seen']
+    with patch('app.time.time',return_value=baseline+1799):
+        assert client.get(path,headers={'X-Background-Poll':'1'}).status_code==200
+    with client.session_transaction() as s: assert s['last_seen']==baseline
+    with patch('app.time.time',return_value=baseline+1800):
+        assert client.get(path,headers={'X-Background-Poll':'1'}).status_code==401
+        assert client.get('/api/session').json['user'] is None
+
+
+def test_foreground_request_extends_active_session(client):
+    login(client)
+    with client.session_transaction() as s: baseline=s['last_seen']
+    with patch('app.time.time',return_value=baseline+1799):
+        assert client.get('/api/reservations').status_code==200
+    with patch('app.time.time',return_value=baseline+1801):
+        assert client.get('/api/reservations',headers={'X-Background-Poll':'1'}).status_code==200
+        with client.session_transaction() as s: assert s['last_seen']==baseline+1799
+
+
+def test_static_files_do_not_extend_session(client):
+    login(client)
+    with client.session_transaction() as s: baseline=s['last_seen']
+    with patch('app.time.time',return_value=baseline+1799):
+        assert client.get('/static/style.css').status_code==200
+    with patch('app.time.time',return_value=baseline+1800):
+        assert client.get('/api/reservations').status_code==401
+
 
 def test_logout(client):
     h=login(client)
