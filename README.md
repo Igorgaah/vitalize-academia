@@ -5,7 +5,7 @@
 **Professor:** Edvard  
 **Versão:** 1.2.1 - MVP com recursos avançados e correção de inatividade
 
-**Repositório oficial:** https://github.com/Igorgaah/vitalize-academia (privado)
+**Repositório oficial:** https://github.com/Igorgaah/vitalize-academia
 
 **Documento de Software:** [abrir PDF de 15 páginas](Documento_de_Software_Vitalize.pdf)
 
