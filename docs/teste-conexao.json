@@ -1,0 +1,18 @@
+{
+  "executed_at": "2026-10-23T02:41:02.418Z",
+  "browser": "155.0.4283.62",
+  "method": "Navegador headless, servidor Waitress encerrado de fato e reiniciado com o mesmo banco descartável; nenhuma interrupção do localhost principal.",
+  "connection_error_visible": true,
+  "ratings_preserved": true,
+  "comment_preserved": true,
+  "draft_preserved": true,
+  "resubmission_success": true,
+  "saved_reviews": 1,
+  "draft_removed_after_success": true,
+  "background_poll_identified": true,
+  "expired_session_returns_to_login": true,
+  "screenshots": [
+    "teste-conexao.png",
+    "teste-reenvio.png"
+  ]
+}

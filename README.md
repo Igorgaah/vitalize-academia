@@ -3,11 +3,13 @@
 **Autor:** Igor Rafael Marcelo Morais  
 **Disciplina:** ECOT11A - Laboratório de Engenharia de Software, UNIFEI  
 **Professor:** Edvard  
-**Versão:** 1.1.0 - MVP com recursos avançados
+**Versão:** 1.2.1 - MVP com recursos avançados e correção de inatividade
 
 **Repositório oficial:** https://github.com/Igorgaah/vitalize-academia (privado)
 
 **Documento de Software:** [abrir PDF de 15 páginas](Documento_de_Software_Vitalize.pdf)
+
+O PDF registra a versão 1.2 de 18/10/2026. A correção de sessão e as evidências complementares de 22/10/2026 estão em [docs/TESTES.md](docs/TESTES.md).
 
 Aplicação para a Academia Vitalize: grade pública, busca por aula/instrutor, reserva e cancelamento de vagas, registro de presença e avaliações de aula e instrutor. A aplicação inclui painel da equipe, perfil e gestão da grade. Os dados de exemplo são fictícios.
 
@@ -82,7 +84,7 @@ O formulário de avaliação salva as notas e o comentário no `localStorage`, e
 - A avaliação exige no servidor: reserva do aluno, presença confirmada, aula terminada e ausência de avaliação anterior. A restrição `UNIQUE` também protege a persistência.
 - Somente o instrutor responsável, atendente ou gestor confirma presença, após o início da aula. O registro é finalizado uma vez e não é alterado por automação.
 - Somente o gestor cria, edita, exclui ou cancela aulas. Com inscritos, o horário e o instrutor não podem mudar; a capacidade não pode ficar abaixo da ocupação.
-- Senhas usam bcrypt com custo 12; sessão expira após 30 minutos de inatividade; as mutações exigem token CSRF; o cadastro público não permite escolher perfil privilegiado.
+- Senhas usam bcrypt com custo 12; sessão expira após 30 minutos sem requisições de interação do usuário. O polling e os arquivos estáticos não renovam esse prazo. As mutações exigem token CSRF; o cadastro público não permite escolher perfil privilegiado.
 - Os dados persistem em SQLite entre reinícios. Não há pagamentos, estoque, fichas de treino, propaganda ou decisões administrativas automáticas. A consulta externa de feriados envia apenas o ano, sem dados dos alunos.
 
 ## Indicadores, relatórios e avisos
@@ -121,6 +123,17 @@ Em Linux/macOS, substitua o caminho do Python por `.venv/bin/python`.
 
 A suíte verifica autenticação, expiração, CSRF, persistência, reservas, disputa concorrente pela última vaga, cancelamento, permissões, presença, avaliações e gestão. Há dois ensaios: o original em processo e o novo por HTTP/TCP real com Waitress, 40 logins reais e 16 threads. Este último mede a resposta pela conexão local, incluindo cookies e CSRF, sem renderização do navegador nem rede pública. Resultados obtidos estão em `docs/carga.json` e `docs/TESTES.md`. O workflow em `.github/workflows/tests.yml` executa a suíte após push/PR; a primeira execução remota concluiu com [sucesso em 36 segundos](https://github.com/Igorgaah/vitalize-academia/actions/runs/39179592932). A proteção de branch ainda depende de configuração.
 
+Verificação de 22/10/2026: **44 testes aprovados**, incluindo regressões de expiração durante polling e renovação por requisições de interação.
+
+Para reproduzir a falha de conexão e gerar as capturas reais (opcional, requer Node.js/npm):
+
+```powershell
+npm install --prefix .qa playwright
+node tests/ui_connection.mjs
+```
+
+No Windows, o teste usa Microsoft Edge instalado. Em outros ambientes, instale o Chromium com `npx --prefix .qa playwright install chromium`. O teste cria banco e servidor de QA isolados em porta temporária, encerra e reinicia esse servidor e grava `docs/teste-conexao.png`, `docs/teste-reenvio.png` e `docs/teste-conexao.json`. Também verifica o retorno à tela pública quando a sessão expira. Para salvar em outro diretório, use `node tests/ui_connection.mjs .qa/evidencias`.
+
 ## Estrutura
 
 ```text
@@ -150,5 +163,7 @@ Para uma instalação limpa sem as contas fictícias, configure `VITALIZE_DEMO=0
 1. Use o link **https://github.com/Igorgaah/vitalize-academia** na entrega 2.
 2. O repositório é privado: conceda acesso de leitura ao professor antes de enviar o link.
 3. Envie o Documento de Software PDF como entrega 1. O envio no SIGAA deve ser realizado pelo aluno.
+
+Checklist e materiais de entrega: [docs/ENTREGA.md](docs/ENTREGA.md).
 
 Para baixar o código, entre na conta autorizada, abra **Code → Download ZIP**, extraia e siga as instruções de execução acima. Uma nova máquina precisa instalar as dependências antes de iniciar. Este repositório disponibiliza o código executável localmente; não há implantação pública da aplicação.

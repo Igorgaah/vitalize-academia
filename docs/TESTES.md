@@ -1,8 +1,17 @@
-# Verificação da versão 1.1.0 - 18/10/2026
+# Verificação da versão 1.2.1 - 22/10/2026
 
-Dados fictícios. Windows 11, Python 3.12.14, Flask 3.1.3, bcrypt 5.0.0, SQLite e Waitress 3.0.2.
+Dados fictícios. Verificação atual: Windows 11, Python 3.14.7, Flask 3.1.3, bcrypt 5.0.0, SQLite e Waitress 3.0.2. Os ensaios históricos de carga e acessibilidade abaixo foram registrados em 18/10/2026 com Python 3.12.14.
 
-**39 testes automatizados aprovados em 36,10 segundos.** Cenários: autenticação/hash/sessão, CSRF, reserva/concorrência/cancelamento, presença, avaliação, permissões, perfil, exclusão, CRUD, persistência, indicadores por instrutor, privacidade dos avisos, CSV e cache/falha da integração. Casos parametrizados são contados individualmente. Execuções remotas: https://github.com/Igorgaah/vitalize-academia/actions.
+**44 testes automatizados aprovados em 42,38 segundos**, executados localmente em 22/10/2026. Cenários: autenticação/hash/sessão, CSRF, reserva/concorrência/cancelamento, presença, avaliação, permissões, perfil, exclusão, CRUD, persistência, indicadores por instrutor, privacidade dos avisos, CSV e cache/falha da integração. Casos parametrizados são contados individualmente. O PDF da versão 1.2 mantém o resultado histórico de 39 testes; os cinco novos casos cobrem a correção de inatividade. Execuções remotas anteriores: https://github.com/Igorgaah/vitalize-academia/actions; este resultado atual é local.
+
+## Expiração por inatividade
+
+As consultas automáticas GET passam a enviar `X-Background-Poll: 1`. O servidor não renova `last_seen` para essas consultas nem para arquivos estáticos. Requisições de interação à API continuam renovando o prazo, desde que a sessão ainda esteja válida.
+
+- Avisos, reservas e indicadores: consulta automática aceita em 1.799 s e recusada no limite exato de 1.800 s, sem interação intermediária.
+- Consulta de interação em 1.799 s: renova a sessão e permite consulta automática em 1.801 s.
+- Arquivo CSS em 1.799 s: não impede a expiração em 1.800 s.
+- Navegador: header de polling conferido e sessão de QA envelhecida para validar retorno à tela pública com botão Entrar. Somente o cookie de demonstração isolado foi alterado.
 
 ## Desempenho com HTTP/TCP real
 
@@ -23,7 +32,9 @@ Ocupação final: **10/10, sem overbooking**. Todas as reservas/avaliações fic
 4. O servidor foi reiniciado com o mesmo banco.
 5. O reenvio, sem recarregar o formulário, teve sucesso e a avaliação apareceu no histórico.
 
-**Aprovado.** Evidências locais no pacote: `docs/teste-conexao.png` e `docs/teste-reenvio.png`. Somente dados fictícios e servidor isolado foram usados.
+**Reexecutado e aprovado em 22/10/2026**, em Microsoft Edge headless 155.0.4283.62. O servidor de QA foi encerrado de fato e reiniciado com o mesmo banco, mantendo a página aberta. Notas 5/4, comentário e rascunho foram preservados; o reenvio gravou exatamente uma avaliação e removeu o rascunho após o sucesso. Não houve erro JavaScript não tratado.
+
+Evidências: [erro com formulário preservado](teste-conexao.png), [reenvio concluído](teste-reenvio.png) e [resultado estruturado](teste-conexao.json). O horário no JSON está em UTC; corresponde a 22/10/2026 no fuso America/Sao_Paulo. Somente dados fictícios e servidor isolado foram usados. Reprodução: `npm install --prefix .qa playwright`, seguido de `node tests/ui_connection.mjs`; detalhes no README.
 
 ## Integração, indicadores e avisos
 

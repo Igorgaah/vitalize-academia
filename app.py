@@ -50,7 +50,11 @@ def create_app(config=None):
                 session.clear()
             else:
                 g.user=db().execute('SELECT * FROM users WHERE id=?',(session['uid'],)).fetchone()
-                if g.user: session['last_seen']=time.time()
+                if g.user:
+                    # Consultas automáticas não representam atividade do usuário.
+                    background=request.method=='GET' and request.headers.get('X-Background-Poll')=='1'
+                    if request.path.startswith('/api/') and not background:
+                        session['last_seen']=time.time()
                 else: session.clear()
         if request.path.startswith('/api/') and request.method in ('POST','PUT','DELETE','PATCH'):
             supplied=request.headers.get('X-CSRF-Token','')
