@@ -106,7 +106,7 @@ Depois de preparar o ambiente:
 
 Em Linux ou macOS, use `.venv/bin/python` no lugar do executável do Windows.
 
-A última verificação registrada, de **22/10/2026**, teve **44 testes aprovados**. A suíte cobre autenticação, permissões, reservas concorrentes, cancelamento, presença, avaliação e persistência. Os resultados de carga e acessibilidade estão em [docs/TESTES.md](docs/TESTES.md).
+A última verificação registrada, de **10/12/2026**, teve **44 testes aprovados** em um clone limpo deste repositório. A suíte cobre autenticação, permissões, reservas concorrentes, cancelamento, presença, avaliação e persistência. Os resultados de carga e acessibilidade estão em [docs/TESTES.md](docs/TESTES.md).
 
 <details>
 <summary>Testes de carga e de interface</summary>
@@ -139,7 +139,7 @@ Abra `http://127.0.0.1:5055` e use **Auditar tela**, ou `Ctrl+Alt+A` dentro dos 
 
 ## Documentação
 
-- [Documento de Software — PDF de 15 páginas](Documento_de_Software_Vitalize.pdf)
+- [Documento de Software — PDF de 16 páginas](Documento_de_Software_Vitalize.pdf)
 - [Diagramas UML](docs/UML.md)
 - [Documentação da API](docs/API.md)
 - [Quadro Kanban](docs/kanban.html) — baixe e abra no navegador.
@@ -147,7 +147,7 @@ Abra `http://127.0.0.1:5055` e use **Auditar tela**, ou `Ctrl+Alt+A` dentro dos 
 - [Testes e evidências](docs/TESTES.md)
 - [Orientações para a entrega acadêmica](docs/ENTREGA.md)
 
-O PDF corresponde à versão 1.2. A correção de sessão e as verificações da versão 1.2.1 estão descritas na documentação de testes.
+O PDF corresponde à versão 1.3, de 10/12/2026. O Apêndice, na página 16, traz o passo a passo para baixar, executar e verificar o projeto.
 
 ## Próximos passos
 

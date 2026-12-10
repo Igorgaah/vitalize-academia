@@ -1,3 +1,9 @@
+# Verificação da versão 1.3 - 10/12/2026
+
+O repositório público foi clonado sem login em uma pasta nova e preparado com os comandos do README (Windows 11, Python 3.14.7). Resultado da suíte: **44 testes automatizados aprovados em 43,09 segundos**.
+
+Com o servidor iniciado por `serve.py` e um banco novo, os fluxos foram percorridos pela API com as contas de demonstração: página inicial e grade pública, cadastro e login de conta nova, recusa de senha errada, reserva, recusa de reserva duplicada, atualização das vagas, histórico, cancelamento, edição de perfil, avaliação de aula concluída, recusa de avaliação sem presença, confirmação de presença pela atendente, aviso ao aluno, bloqueio da área da equipe para o aluno, criação, edição e exclusão de aula pelo gestor, alteração do prazo de cancelamento, indicadores, relatório CSV e consulta real à BrasilAPI (14 feriados de 2026). Depois de reiniciar o servidor, o perfil editado e a avaliação continuavam salvos. Nenhuma falha do sistema foi encontrada.
+
 # Verificação da versão 1.2.1 - 22/10/2026
 
 Dados fictícios. Verificação atual: Windows 11, Python 3.14.7, Flask 3.1.3, bcrypt 5.0.0, SQLite e Waitress 3.0.2. Os ensaios históricos de carga e acessibilidade abaixo foram registrados em 18/10/2026 com Python 3.12.14.
