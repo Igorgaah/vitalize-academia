@@ -4,6 +4,8 @@ O repositório público foi clonado sem login em uma pasta nova e preparado com 
 
 Com o servidor iniciado por `serve.py` e um banco novo, os fluxos foram percorridos pela API com as contas de demonstração: página inicial e grade pública, cadastro e login de conta nova, recusa de senha errada, reserva, recusa de reserva duplicada, atualização das vagas, histórico, cancelamento, edição de perfil, avaliação de aula concluída, recusa de avaliação sem presença, confirmação de presença pela atendente, aviso ao aluno, bloqueio da área da equipe para o aluno, criação, edição e exclusão de aula pelo gestor, alteração do prazo de cancelamento, indicadores, relatório CSV e consulta real à BrasilAPI (14 feriados de 2026). Depois de reiniciar o servidor, o perfil editado e a avaliação continuavam salvos. Nenhuma falha do sistema foi encontrada.
 
+No mesmo dia, o roteiro do Apêndice do Documento de Software (página 16) foi percorrido na interface, em navegador, com banco novo: grade e filtros, cadastro, reserva, cancelamento, edição de perfil com reinício do servidor, avaliação, confirmação de presença pela atendente com aviso ao aluno, criação, edição e cancelamento de aula, prazo de cancelamento, indicadores, relatório CSV e feriados de 2026 e 2027. Os oito passos tiveram o resultado esperado, sem erros no console do navegador nem no servidor.
+
 # Verificação da versão 1.2.1 - 22/10/2026
 
 Dados fictícios. Verificação atual: Windows 11, Python 3.14.7, Flask 3.1.3, bcrypt 5.0.0, SQLite e Waitress 3.0.2. Os ensaios históricos de carga e acessibilidade abaixo foram registrados em 18/10/2026 com Python 3.12.14.
